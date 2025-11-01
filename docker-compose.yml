@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  pickleball-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pickleball-frontend
+    ports:
+      - "${PORT:-3000}:80"
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+    restart: unless-stopped
+    networks:
+      - pickleball-network
+
+networks:
+  pickleball-network:
+    driver: bridge

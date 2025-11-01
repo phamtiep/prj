@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pickleball Court Booking API - Swagger UI</title>
+    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@5.10.3/swagger-ui.css" />
+    <style>
+        html {
+            box-sizing: border-box;
+            overflow: -moz-scrollbars-vertical;
+            overflow-y: scroll;
+        }
+        *,
+        *:before,
+        *:after {
+            box-sizing: inherit;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+        }
+        .swagger-ui .topbar {
+            background-color: #2563eb;
+        }
+        .swagger-ui .topbar .download-url-wrapper {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="swagger-ui"></div>
+
+    <script src="https://unpkg.com/swagger-ui-dist@5.10.3/swagger-ui-bundle.js" charset="UTF-8"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@5.10.3/swagger-ui-standalone-preset.js" charset="UTF-8"></script>
+    <script>
+        window.onload = function() {
+            // Parse YAML inline (for demo purposes)
+            // In production, load from openapi.yaml file
+            const spec = {
+                "openapi": "3.0.3",
+                "info": {
+                    "title": "Pickleball Court Booking API",
+                    "description": "API for managing pickleball court bookings, time slots, and pricing.\n\n## Features\n- Court management (CRUD)\n- Time slot booking system\n- Dynamic pricing rules\n- Booking management with status tracking\n\n## Authentication\nCurrently no authentication required. Future versions will include JWT token authentication.\n",
+                    "version": "1.0.0",
+                    "contact": {
+                        "name": "API Support",
+                        "email": "support@example.com"
+                    },
+                    "license": {
+                        "name": "MIT",
+                        "url": "https://opensource.org/licenses/MIT"
+                    }
+                },
+                "servers": [
+                    {
+                        "url": "http://localhost:3000/api",
+                        "description": "Development server"
+                    },
+                    {
+                        "url": "https://api.yourdomain.com/api",
+                        "description": "Production server"
+                    }
+                ],
+                "tags": [
+                    {
+                        "name": "Courts",
+                        "description": "Court management operations"
+                    },
+                    {
+                        "name": "Time Slots",
+                        "description": "Time slot availability and pricing"
+                    },
+                    {
+                        "name": "Bookings",
+                        "description": "Booking management and reservations"
+                    },
+                    {
+                        "name": "Pricing Rules",
+                        "description": "Dynamic pricing configuration (Admin only)"
+                    }
+                ]
+            };
+
+            // Initialize Swagger UI
+            window.ui = SwaggerUIBundle({
+                spec: spec,
+                url: "./openapi.yaml", // Load from file when served via HTTP
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIStandalonePreset
+                ],
+                plugins: [
+                    SwaggerUIBundle.plugins.DownloadUrl
+                ],
+                layout: "StandaloneLayout",
+                tryItOutEnabled: true,
+                persistAuthorization: true,
+                displayOperationId: false,
+                filter: true,
+                defaultModelsExpandDepth: 1,
+                defaultModelExpandDepth: 1,
+                docExpansion: 'list',
+                validatorUrl: null
+            });
+        };
+    </script>
+</body>
+</html>

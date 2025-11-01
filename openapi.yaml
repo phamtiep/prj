@@ -1,0 +1,1270 @@
+openapi: 3.0.3
+info:
+  title: Pickleball Court Booking API
+  description: |
+    API for managing pickleball court bookings, time slots, and pricing.
+    
+    ## Features
+    - Court management (CRUD)
+    - Time slot booking system
+    - Dynamic pricing rules
+    - Booking management with status tracking
+    
+    ## Authentication
+    Currently no authentication required. Future versions will include JWT token authentication.
+    
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://api.yourdomain.com/api
+    description: Production server
+
+tags:
+  - name: Courts
+    description: Court management operations
+  - name: Time Slots
+    description: Time slot availability and pricing
+  - name: Bookings
+    description: Booking management and reservations
+  - name: Pricing Rules
+    description: Dynamic pricing configuration (Admin only)
+
+paths:
+  /courts:
+    get:
+      tags:
+        - Courts
+      summary: Get all courts
+      description: Retrieve a list of all pickleball courts
+      operationId: getCourts
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Court'
+              example:
+                data:
+                  - id: "1"
+                    name: "Sân Pickleball A"
+                    description: "Sân tiêu chuẩn, có mái che"
+                    imageUrl: "https://example.com/court-a.jpg"
+                    isActive: true
+                  - id: "2"
+                    name: "Sân Pickleball B"
+                    description: "Sân VIP, có điều hòa"
+                    imageUrl: "https://example.com/court-b.jpg"
+                    isActive: true
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Courts
+      summary: Create a new court (Admin)
+      description: Create a new pickleball court
+      operationId: createCourt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtInput'
+            example:
+              name: "Sân Pickleball C"
+              description: "Sân ngoài trời"
+              imageUrl: "https://example.com/court-c.jpg"
+              isActive: true
+      responses:
+        '201':
+          description: Court created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Court'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /courts/{id}:
+    get:
+      tags:
+        - Courts
+      summary: Get court by ID
+      description: Retrieve details of a specific court
+      operationId: getCourtById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Court ID
+          schema:
+            type: string
+          example: "1"
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Court'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      tags:
+        - Courts
+      summary: Update court (Admin)
+      description: Update an existing court's information
+      operationId: updateCourt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Court ID
+          schema:
+            type: string
+          example: "1"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtInput'
+            example:
+              name: "Sân Pickleball A - Updated"
+              description: "Sân tiêu chuẩn, có mái che, đã nâng cấp"
+              imageUrl: "https://example.com/court-a-new.jpg"
+              isActive: true
+      responses:
+        '200':
+          description: Court updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Court'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - Courts
+      summary: Delete court (Admin)
+      description: Delete a court and all associated time slots and bookings
+      operationId: deleteCourt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Court ID
+          schema:
+            type: string
+          example: "1"
+      responses:
+        '200':
+          description: Court deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Court deleted successfully"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /timeslots:
+    get:
+      tags:
+        - Time Slots
+      summary: Get time slots by court and date
+      description: Retrieve available time slots for a specific court on a specific date
+      operationId: getTimeSlots
+      parameters:
+        - name: courtId
+          in: query
+          required: true
+          description: Court ID
+          schema:
+            type: string
+          example: "1"
+        - name: date
+          in: query
+          required: true
+          description: Date in YYYY-MM-DD format
+          schema:
+            type: string
+            format: date
+          example: "2025-11-01"
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TimeSlot'
+              example:
+                data:
+                  - id: "1"
+                    courtId: "1"
+                    date: "2025-11-01"
+                    startTime: "06:00"
+                    endTime: "07:00"
+                    price: 100000
+                    isAvailable: true
+                  - id: "2"
+                    courtId: "1"
+                    date: "2025-11-01"
+                    startTime: "07:00"
+                    endTime: "08:00"
+                    price: 120000
+                    isAvailable: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Time Slots
+      summary: Create time slot (Admin)
+      description: Create a new time slot for a court
+      operationId: createTimeSlot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimeSlotInput'
+            example:
+              courtId: "1"
+              date: "2025-11-02"
+              startTime: "06:00"
+              endTime: "07:00"
+              price: 100000
+              isAvailable: true
+      responses:
+        '201':
+          description: Time slot created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TimeSlot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /timeslots/{id}:
+    get:
+      tags:
+        - Time Slots
+      summary: Get time slot by ID
+      description: Retrieve details of a specific time slot
+      operationId: getTimeSlotById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Time slot ID
+          schema:
+            type: string
+          example: "1"
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TimeSlot'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      tags:
+        - Time Slots
+      summary: Update time slot (Admin)
+      description: Update time slot price or availability
+      operationId: updateTimeSlot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Time slot ID
+          schema:
+            type: string
+          example: "1"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                price:
+                  type: number
+                  format: double
+                  description: Price in VND
+                isAvailable:
+                  type: boolean
+                  description: Availability status
+            example:
+              price: 150000
+              isAvailable: false
+      responses:
+        '200':
+          description: Time slot updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TimeSlot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - Time Slots
+      summary: Delete time slot (Admin)
+      description: Delete a time slot
+      operationId: deleteTimeSlot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Time slot ID
+          schema:
+            type: string
+          example: "1"
+      responses:
+        '200':
+          description: Time slot deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Time slot deleted successfully"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /timeslots/bulk:
+    put:
+      tags:
+        - Time Slots
+      summary: Bulk update time slots (Admin)
+      description: Update multiple time slots at once for a specific court and date
+      operationId: bulkUpdateTimeSlots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - courtId
+                - date
+                - updates
+              properties:
+                courtId:
+                  type: string
+                  description: Court ID
+                date:
+                  type: string
+                  format: date
+                  description: Date in YYYY-MM-DD format
+                updates:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - startTime
+                      - endTime
+                      - price
+                    properties:
+                      startTime:
+                        type: string
+                        description: Start time in HH:mm format
+                      endTime:
+                        type: string
+                        description: End time in HH:mm format
+                      price:
+                        type: number
+                        format: double
+                        description: Price in VND
+            example:
+              courtId: "1"
+              date: "2025-11-01"
+              updates:
+                - startTime: "06:00"
+                  endTime: "07:00"
+                  price: 100000
+                - startTime: "07:00"
+                  endTime: "08:00"
+                  price: 120000
+                - startTime: "17:00"
+                  endTime: "18:00"
+                  price: 150000
+      responses:
+        '200':
+          description: Time slots updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      updated:
+                        type: integer
+                        description: Number of time slots updated
+                      timeslots:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/TimeSlot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /bookings:
+    get:
+      tags:
+        - Bookings
+      summary: Get all bookings
+      description: Retrieve all bookings with optional filters
+      operationId: getBookings
+      parameters:
+        - name: courtId
+          in: query
+          required: false
+          description: Filter by court ID
+          schema:
+            type: string
+          example: "1"
+        - name: date
+          in: query
+          required: false
+          description: Filter by date (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+          example: "2025-11-01"
+        - name: status
+          in: query
+          required: false
+          description: Filter by booking status
+          schema:
+            type: string
+            enum: [pending, confirmed, cancelled, completed]
+          example: "confirmed"
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Booking'
+              example:
+                data:
+                  - id: "1"
+                    timeSlotId: "1"
+                    courtId: "1"
+                    courtName: "Sân Pickleball A"
+                    date: "2025-11-01"
+                    startTime: "06:00"
+                    endTime: "07:00"
+                    price: 100000
+                    userName: "Nguyễn Văn A"
+                    userPhone: "0912345678"
+                    userEmail: "nguyenvana@example.com"
+                    status: "confirmed"
+                    paymentStatus: "paid"
+                    notes: "Đặt cho nhóm 4 người"
+                    createdAt: "2025-10-30T10:00:00Z"
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Bookings
+      summary: Create a new booking
+      description: Create a booking for an available time slot
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
+            example:
+              timeSlotId: "2"
+              userName: "Trần Thị B"
+              userPhone: "0987654321"
+              userEmail: "tranthib@example.com"
+              notes: "Cần thuê vợt"
+      responses:
+        '201':
+          description: Booking created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Time slot is not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Time slot is not available"
+                code: "SLOT_NOT_AVAILABLE"
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /bookings/{id}:
+    get:
+      tags:
+        - Bookings
+      summary: Get booking by ID
+      description: Retrieve details of a specific booking
+      operationId: getBookingById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+          example: "1"
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Booking'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      tags:
+        - Bookings
+      summary: Update booking (Admin)
+      description: Update booking status, payment status, or notes
+      operationId: updateBooking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+          example: "1"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [pending, confirmed, cancelled, completed]
+                  description: Booking status
+                paymentStatus:
+                  type: string
+                  enum: [unpaid, paid, refunded]
+                  description: Payment status
+                notes:
+                  type: string
+                  description: Additional notes
+            example:
+              status: "confirmed"
+              paymentStatus: "paid"
+              notes: "Đã thanh toán qua chuyển khoản"
+      responses:
+        '200':
+          description: Booking updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - Bookings
+      summary: Cancel booking
+      description: Cancel a booking and make the time slot available again
+      operationId: cancelBooking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+          example: "1"
+      responses:
+        '200':
+          description: Booking cancelled successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Booking cancelled successfully"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /pricing-rules:
+    get:
+      tags:
+        - Pricing Rules
+      summary: Get pricing rules (Admin)
+      description: Retrieve all pricing rules, optionally filtered by court
+      operationId: getPricingRules
+      parameters:
+        - name: courtId
+          in: query
+          required: false
+          description: Filter by court ID
+          schema:
+            type: string
+          example: "1"
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PricingRule'
+              example:
+                data:
+                  - id: "1"
+                    courtId: "1"
+                    timeRange: "06:00-12:00"
+                    daysOfWeek: ["monday", "tuesday", "wednesday", "thursday", "friday"]
+                    price: 100000
+                    isActive: true
+                  - id: "2"
+                    courtId: "1"
+                    timeRange: "17:00-22:00"
+                    daysOfWeek: ["all"]
+                    price: 150000
+                    isActive: true
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Pricing Rules
+      summary: Create pricing rule (Admin)
+      description: Create a new pricing rule for dynamic pricing
+      operationId: createPricingRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PricingRuleInput'
+            example:
+              courtId: "1"
+              timeRange: "12:00-17:00"
+              daysOfWeek: ["saturday", "sunday"]
+              price: 180000
+              isActive: true
+      responses:
+        '201':
+          description: Pricing rule created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PricingRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /pricing-rules/{id}:
+    put:
+      tags:
+        - Pricing Rules
+      summary: Update pricing rule (Admin)
+      description: Update an existing pricing rule
+      operationId: updatePricingRule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Pricing rule ID
+          schema:
+            type: string
+          example: "1"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                price:
+                  type: number
+                  format: double
+                  description: Price in VND
+                isActive:
+                  type: boolean
+                  description: Active status
+            example:
+              price: 200000
+              isActive: true
+      responses:
+        '200':
+          description: Pricing rule updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PricingRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - Pricing Rules
+      summary: Delete pricing rule (Admin)
+      description: Delete a pricing rule
+      operationId: deletePricingRule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Pricing rule ID
+          schema:
+            type: string
+          example: "1"
+      responses:
+        '200':
+          description: Pricing rule deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Pricing rule deleted successfully"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  schemas:
+    Court:
+      type: object
+      required:
+        - id
+        - name
+        - isActive
+      properties:
+        id:
+          type: string
+          description: Unique identifier
+          example: "1"
+        name:
+          type: string
+          description: Court name
+          example: "Sân Pickleball A"
+        description:
+          type: string
+          description: Court description
+          example: "Sân tiêu chuẩn, có mái che"
+        imageUrl:
+          type: string
+          format: uri
+          description: Court image URL
+          example: "https://example.com/court-a.jpg"
+        isActive:
+          type: boolean
+          description: Whether the court is active
+          example: true
+
+    CourtInput:
+      type: object
+      required:
+        - name
+        - isActive
+      properties:
+        name:
+          type: string
+          description: Court name
+          example: "Sân Pickleball A"
+        description:
+          type: string
+          description: Court description
+          example: "Sân tiêu chuẩn, có mái che"
+        imageUrl:
+          type: string
+          format: uri
+          description: Court image URL
+          example: "https://example.com/court-a.jpg"
+        isActive:
+          type: boolean
+          description: Whether the court is active
+          example: true
+
+    TimeSlot:
+      type: object
+      required:
+        - id
+        - courtId
+        - date
+        - startTime
+        - endTime
+        - price
+        - isAvailable
+      properties:
+        id:
+          type: string
+          description: Unique identifier
+          example: "1"
+        courtId:
+          type: string
+          description: Court ID
+          example: "1"
+        date:
+          type: string
+          format: date
+          description: Date in YYYY-MM-DD format
+          example: "2025-11-01"
+        startTime:
+          type: string
+          pattern: '^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$'
+          description: Start time in HH:mm format
+          example: "06:00"
+        endTime:
+          type: string
+          pattern: '^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$'
+          description: End time in HH:mm format
+          example: "07:00"
+        price:
+          type: number
+          format: double
+          description: Price in VND
+          example: 100000
+        isAvailable:
+          type: boolean
+          description: Availability status
+          example: true
+
+    TimeSlotInput:
+      type: object
+      required:
+        - courtId
+        - date
+        - startTime
+        - endTime
+        - price
+      properties:
+        courtId:
+          type: string
+          description: Court ID
+          example: "1"
+        date:
+          type: string
+          format: date
+          description: Date in YYYY-MM-DD format
+          example: "2025-11-01"
+        startTime:
+          type: string
+          pattern: '^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$'
+          description: Start time in HH:mm format
+          example: "06:00"
+        endTime:
+          type: string
+          pattern: '^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$'
+          description: End time in HH:mm format
+          example: "07:00"
+        price:
+          type: number
+          format: double
+          description: Price in VND
+          example: 100000
+        isAvailable:
+          type: boolean
+          description: Availability status
+          default: true
+          example: true
+
+    Booking:
+      type: object
+      required:
+        - id
+        - timeSlotId
+        - courtId
+        - courtName
+        - date
+        - startTime
+        - endTime
+        - price
+        - userName
+        - userPhone
+        - status
+        - paymentStatus
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Unique identifier
+          example: "1"
+        timeSlotId:
+          type: string
+          description: Time slot ID
+          example: "1"
+        courtId:
+          type: string
+          description: Court ID
+          example: "1"
+        courtName:
+          type: string
+          description: Court name
+          example: "Sân Pickleball A"
+        date:
+          type: string
+          format: date
+          description: Booking date
+          example: "2025-11-01"
+        startTime:
+          type: string
+          description: Start time
+          example: "06:00"
+        endTime:
+          type: string
+          description: End time
+          example: "07:00"
+        price:
+          type: number
+          format: double
+          description: Booking price in VND
+          example: 100000
+        userName:
+          type: string
+          description: Customer name
+          example: "Nguyễn Văn A"
+        userPhone:
+          type: string
+          description: Customer phone number
+          example: "0912345678"
+        userEmail:
+          type: string
+          format: email
+          description: Customer email (optional)
+          example: "nguyenvana@example.com"
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled, completed]
+          description: Booking status
+          example: "confirmed"
+        paymentStatus:
+          type: string
+          enum: [unpaid, paid, refunded]
+          description: Payment status
+          example: "paid"
+        notes:
+          type: string
+          description: Additional notes
+          example: "Đặt cho nhóm 4 người"
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+          example: "2025-10-30T10:00:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last update timestamp
+          example: "2025-10-31T14:30:00Z"
+
+    BookingInput:
+      type: object
+      required:
+        - timeSlotId
+        - userName
+        - userPhone
+      properties:
+        timeSlotId:
+          type: string
+          description: Time slot ID to book
+          example: "1"
+        userName:
+          type: string
+          description: Customer name
+          minLength: 2
+          example: "Nguyễn Văn A"
+        userPhone:
+          type: string
+          description: Customer phone number
+          pattern: '^0[0-9]{9,10}$'
+          example: "0912345678"
+        userEmail:
+          type: string
+          format: email
+          description: Customer email (optional)
+          example: "nguyenvana@example.com"
+        notes:
+          type: string
+          description: Additional notes (optional)
+          maxLength: 500
+          example: "Đặt cho nhóm 4 người"
+
+    PricingRule:
+      type: object
+      required:
+        - id
+        - courtId
+        - timeRange
+        - daysOfWeek
+        - price
+        - isActive
+      properties:
+        id:
+          type: string
+          description: Unique identifier
+          example: "1"
+        courtId:
+          type: string
+          description: Court ID
+          example: "1"
+        timeRange:
+          type: string
+          pattern: '^([0-1]?[0-9]|2[0-3]):[0-5][0-9]-([0-1]?[0-9]|2[0-3]):[0-5][0-9]$'
+          description: Time range in HH:mm-HH:mm format
+          example: "06:00-12:00"
+        daysOfWeek:
+          type: array
+          items:
+            type: string
+            enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday, all]
+          description: Days of week this rule applies to
+          example: ["monday", "tuesday", "wednesday", "thursday", "friday"]
+        price:
+          type: number
+          format: double
+          description: Price in VND
+          example: 100000
+        isActive:
+          type: boolean
+          description: Whether the rule is active
+          example: true
+
+    PricingRuleInput:
+      type: object
+      required:
+        - courtId
+        - timeRange
+        - daysOfWeek
+        - price
+      properties:
+        courtId:
+          type: string
+          description: Court ID
+          example: "1"
+        timeRange:
+          type: string
+          pattern: '^([0-1]?[0-9]|2[0-3]):[0-5][0-9]-([0-1]?[0-9]|2[0-3]):[0-5][0-9]$'
+          description: Time range in HH:mm-HH:mm format
+          example: "06:00-12:00"
+        daysOfWeek:
+          type: array
+          items:
+            type: string
+            enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday, all]
+          description: Days of week this rule applies to
+          minItems: 1
+          example: ["monday", "tuesday", "wednesday", "thursday", "friday"]
+        price:
+          type: number
+          format: double
+          description: Price in VND
+          minimum: 0
+          example: 100000
+        isActive:
+          type: boolean
+          description: Whether the rule is active
+          default: true
+          example: true
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Error message
+          example: "Resource not found"
+        code:
+          type: string
+          description: Error code
+          example: "NOT_FOUND"
+        details:
+          type: object
+          description: Additional error details
+          additionalProperties: true
+
+  responses:
+    BadRequest:
+      description: Bad request - Invalid input data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Invalid request data"
+            code: "BAD_REQUEST"
+            details:
+              field: "userName"
+              message: "User name is required"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Resource not found"
+            code: "NOT_FOUND"
+
+    Conflict:
+      description: Conflict - Resource already exists or invalid state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Time slot already exists"
+            code: "CONFLICT"
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Internal server error"
+            code: "INTERNAL_ERROR"
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token authentication (Future implementation)
+
+# Future: Apply security to admin endpoints
+# security:
+#   - bearerAuth: []
