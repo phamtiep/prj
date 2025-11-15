@@ -1,0 +1,772 @@
+openapi: 3.0.3
+info:
+  title: Pickleball Court Booking API
+  description: |
+    API for managing pickleball court bookings with weekly and special date pricing.
+    
+    ## Features
+    - Court management (CRUD)
+    - Time slot booking system
+    - Weekly pricing (default for each day of week)
+    - Special date pricing (override for specific dates)
+    - Booking management with status tracking
+    
+  version: 2.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://api.yourdomain.com/api
+    description: Production server
+
+tags:
+  - name: Courts
+    description: Court management operations
+  - name: Time Slots
+    description: Time slot availability and retrieval
+  - name: Pricing
+    description: Weekly and special date pricing management
+  - name: Bookings
+    description: Booking management and reservations
+
+paths:
+  # ==================== COURTS ====================
+  /courts:
+    get:
+      tags: [Courts]
+      summary: Get all courts
+      operationId: getCourts
+      parameters:
+        - name: isIndoor
+          in: query
+          schema:
+            type: boolean
+        - name: district
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Court'
+
+    post:
+      tags: [Courts]
+      summary: Create a new court (Admin)
+      operationId: createCourt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtInput'
+      responses:
+        '201':
+          description: Court created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Court'
+
+  /courts/{courtId}:
+    get:
+      tags: [Courts]
+      summary: Get court by ID
+      operationId: getCourtById
+      parameters:
+        - $ref: '#/components/parameters/courtId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Court'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Courts]
+      summary: Update court (Admin)
+      operationId: updateCourt
+      parameters:
+        - $ref: '#/components/parameters/courtId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtInput'
+      responses:
+        '200':
+          description: Court updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Court'
+
+    delete:
+      tags: [Courts]
+      summary: Delete court (Admin)
+      operationId: deleteCourt
+      parameters:
+        - $ref: '#/components/parameters/courtId'
+      responses:
+        '204':
+          description: Court deleted
+
+  # ==================== TIME SLOTS ====================
+  /timeslots:
+    get:
+      tags: [Time Slots]
+      summary: Get time slots with filters
+      operationId: getTimeSlots
+      parameters:
+        - name: courtId
+          in: query
+          schema:
+            type: string
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimeSlot'
+
+  /courts/{courtId}/timeslots/date:
+    get:
+      tags: [Time Slots]
+      summary: Get time slots for specific date
+      operationId: getTimeslotsByDate
+      parameters:
+        - $ref: '#/components/parameters/courtId'
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimeSlot'
+
+  # ==================== WEEKLY PRICING ====================
+  /timeslots/weekly-pricing:
+    post:
+      tags: [Pricing]
+      summary: Set weekly pricing (Admin)
+      description: Set default price for a day of week + time range
+      operationId: updateWeeklyPricing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeeklyPricingInput'
+      responses:
+        '200':
+          description: Weekly pricing updated
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /timeslots/weekly-pricing/{courtId}:
+    get:
+      tags: [Pricing]
+      summary: Get weekly pricing for a court
+      operationId: getWeeklyPricing
+      parameters:
+        - $ref: '#/components/parameters/courtId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeeklyPricing'
+
+  # ==================== SPECIAL DATE PRICING ====================
+  /timeslots/special-date-pricing:
+    post:
+      tags: [Pricing]
+      summary: Set special date pricing (Admin)
+      description: Override weekly pricing for a specific date
+      operationId: updateSpecialDatePricing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpecialDatePricingInput'
+      responses:
+        '200':
+          description: Special date pricing updated
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /timeslots/special-date-pricing/{courtId}:
+    get:
+      tags: [Pricing]
+      summary: Get special date pricing for a court
+      operationId: getSpecialDatePricing
+      parameters:
+        - $ref: '#/components/parameters/courtId'
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpecialDatePricing'
+
+  # ==================== BOOKINGS ====================
+  /bookings:
+    get:
+      tags: [Bookings]
+      summary: Get all bookings
+      operationId: getBookings
+      parameters:
+        - name: courtId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, confirmed, cancelled, completed]
+        - name: paymentStatus
+          in: query
+          schema:
+            type: string
+            enum: [unpaid, paid, refunded]
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+
+    post:
+      tags: [Bookings]
+      summary: Create a new booking
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreateInput'
+      responses:
+        '201':
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /bookings/{bookingId}:
+    get:
+      tags: [Bookings]
+      summary: Get booking by ID
+      operationId: getBookingById
+      parameters:
+        - $ref: '#/components/parameters/bookingId'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Bookings]
+      summary: Update booking
+      operationId: updateBooking
+      parameters:
+        - $ref: '#/components/parameters/bookingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingUpdateInput'
+      responses:
+        '200':
+          description: Booking updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+
+    delete:
+      tags: [Bookings]
+      summary: Delete booking (Admin)
+      operationId: deleteBooking
+      parameters:
+        - $ref: '#/components/parameters/bookingId'
+      responses:
+        '204':
+          description: Booking deleted
+
+# ==================== COMPONENTS ====================
+components:
+  parameters:
+    courtId:
+      name: courtId
+      in: path
+      required: true
+      schema:
+        type: string
+
+    bookingId:
+      name: bookingId
+      in: path
+      required: true
+      schema:
+        type: string
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    # ==================== COURT ====================
+    Court:
+      type: object
+      required:
+        - id
+        - name
+        - pricePerHour
+        - imageUrl
+        - amenities
+        - isIndoor
+        - address
+        - openTime
+        - closeTime
+        - surfaceType
+        - maxPlayers
+        - status
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        pricePerHour:
+          type: number
+          description: Base price per hour (used for reference only, actual pricing from weekly/special pricing)
+        imageUrl:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        amenities:
+          type: array
+          items:
+            type: string
+        isIndoor:
+          type: boolean
+        address:
+          $ref: '#/components/schemas/Address'
+        phone:
+          type: string
+        email:
+          type: string
+        openTime:
+          type: string
+          example: "06:00"
+        closeTime:
+          type: string
+          example: "22:00"
+        surfaceType:
+          type: string
+          enum: [acrylic, concrete, wood, sport-court]
+        maxPlayers:
+          type: integer
+        rating:
+          type: number
+        totalReviews:
+          type: integer
+        status:
+          type: string
+          enum: [active, inactive, maintenance]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CourtInput:
+      type: object
+      required:
+        - name
+        - pricePerHour
+        - imageUrl
+        - amenities
+        - isIndoor
+        - address
+        - openTime
+        - closeTime
+        - surfaceType
+        - maxPlayers
+        - status
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        pricePerHour:
+          type: number
+        imageUrl:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        amenities:
+          type: array
+          items:
+            type: string
+        isIndoor:
+          type: boolean
+        address:
+          $ref: '#/components/schemas/Address'
+        phone:
+          type: string
+        email:
+          type: string
+        openTime:
+          type: string
+        closeTime:
+          type: string
+        surfaceType:
+          type: string
+          enum: [acrylic, concrete, wood, sport-court]
+        maxPlayers:
+          type: integer
+        status:
+          type: string
+          enum: [active, inactive, maintenance]
+
+    Address:
+      type: object
+      required:
+        - street
+        - ward
+        - district
+        - city
+        - fullAddress
+      properties:
+        street:
+          type: string
+        ward:
+          type: string
+        district:
+          type: string
+        city:
+          type: string
+        fullAddress:
+          type: string
+        coordinates:
+          type: object
+          properties:
+            lat:
+              type: number
+            lng:
+              type: number
+
+    # ==================== TIME SLOT ====================
+    TimeSlot:
+      type: object
+      required:
+        - id
+        - courtId
+        - date
+        - startTime
+        - endTime
+        - isAvailable
+        - price
+      properties:
+        id:
+          type: string
+        courtId:
+          type: string
+        date:
+          type: string
+          format: date
+          example: "2025-11-09"
+        startTime:
+          type: string
+          example: "08:00"
+        endTime:
+          type: string
+          example: "09:00"
+        isAvailable:
+          type: boolean
+        price:
+          type: number
+          description: Final price calculated from weekly pricing or special date pricing
+
+    # ==================== PRICING ====================
+    WeeklyPricing:
+      type: object
+      required:
+        - id
+        - courtId
+        - dayOfWeek
+        - timeRange
+        - price
+      properties:
+        id:
+          type: string
+        courtId:
+          type: string
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0=Sunday, 1=Monday, ..., 6=Saturday
+        timeRange:
+          type: string
+          example: "08:00-09:00"
+        price:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    WeeklyPricingInput:
+      type: object
+      required:
+        - courtId
+        - dayOfWeek
+        - timeRange
+        - price
+      properties:
+        courtId:
+          type: string
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+        timeRange:
+          type: string
+          example: "08:00-09:00"
+        price:
+          type: number
+
+    SpecialDatePricing:
+      type: object
+      required:
+        - id
+        - courtId
+        - date
+        - timeRange
+        - price
+      properties:
+        id:
+          type: string
+        courtId:
+          type: string
+        date:
+          type: string
+          format: date
+          example: "2025-12-25"
+        timeRange:
+          type: string
+          example: "08:00-09:00"
+        price:
+          type: number
+        reason:
+          type: string
+          example: "Giáng sinh"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    SpecialDatePricingInput:
+      type: object
+      required:
+        - courtId
+        - date
+        - timeRange
+        - price
+      properties:
+        courtId:
+          type: string
+        date:
+          type: string
+          format: date
+        timeRange:
+          type: string
+          example: "08:00-09:00"
+        price:
+          type: number
+        reason:
+          type: string
+
+    # ==================== BOOKING ====================
+    Booking:
+      type: object
+      required:
+        - id
+        - courtId
+        - timeSlotId
+        - customerName
+        - customerPhone
+        - customerEmail
+        - date
+        - startTime
+        - endTime
+        - totalPrice
+        - paymentStatus
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+        courtId:
+          type: string
+        courtName:
+          type: string
+        timeSlotId:
+          type: string
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        customerEmail:
+          type: string
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+        endTime:
+          type: string
+        totalPrice:
+          type: number
+        paymentStatus:
+          type: string
+          enum: [unpaid, paid, refunded]
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled, completed]
+        notes:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BookingCreateInput:
+      type: object
+      required:
+        - courtId
+        - timeSlotId
+        - userName
+        - userEmail
+        - userPhone
+      properties:
+        courtId:
+          type: string
+        timeSlotId:
+          type: string
+        userName:
+          type: string
+        userEmail:
+          type: string
+        userPhone:
+          type: string
+        notes:
+          type: string
+
+    BookingUpdateInput:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled, completed]
+        paymentStatus:
+          type: string
+          enum: [unpaid, paid, refunded]
+        notes:
+          type: string
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+        code:
+          type: string
